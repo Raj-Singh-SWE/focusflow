@@ -3,6 +3,7 @@ import { soundEngine } from '@/core/audio';
 import { db } from '@/core/db';
 import { AUTH_STORAGE_KEY, loadSavedUser, type AuthUser } from '@/core/auth';
 import { applyTheme, loadSavedTheme, type ThemeId } from '@/core/themes';
+import { flushOutboxToSupabase } from '@/core/supabase';
 
 export type StudioTab = 'timer' | 'tasks' | 'sounds' | 'analytics';
 export type NoiseTrackId = 'white' | 'brown' | 'rain';
@@ -110,9 +111,9 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
             get().showToast('Online Connection Restored', 'Flushing background outbox sync queue...');
             const pendingCount = await db.outbox.count();
             if (pendingCount > 0) {
-                await new Promise((resolve) => window.setTimeout(resolve, 600));
-                await db.outbox.clear();
-                get().showToast('Sync Completed', `Successfully synced ${pendingCount} pending mutations.`);
+                const userId = get().user?.id ?? 'anonymous';
+                const synced = await flushOutboxToSupabase(userId);
+                get().showToast('Sync Completed', `Successfully synced ${synced} pending mutations.`);
             }
         } else {
             get().showToast('Offline Mode Active', 'App will save all changes locally to IndexedDB.');

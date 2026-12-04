@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { db } from '@/core/db';
 import { soundEngine } from '@/core/audio';
 import { useStudioStore } from '@/core/store';
+import { pushMutationToSupabase } from '@/core/supabase';
 import type { TimerWorkerCommand, TimerWorkerResponse } from '@/core/timer.worker';
 import type { FocusSession } from '@/core/types';
 
@@ -74,10 +75,15 @@ export function useFocusTimer(activeTaskId?: string) {
 
         try {
             await db.focusSessions.add(newSession);
-            if (!useStudioStore.getState().isOnline) {
+            const { isOnline, user } = useStudioStore.getState();
+            const payload = newSession as unknown as Record<string, unknown>;
+            const synced = isOnline && user
+                ? await pushMutationToSupabase(user.id, 'LOG_SESSION', payload)
+                : false;
+            if (!synced) {
                 await db.outbox.add({
                     actionType: 'LOG_SESSION',
-                    payload: newSession as unknown as Record<string, unknown>,
+                    payload,
                     createdAt: Date.now(),
                 });
             }

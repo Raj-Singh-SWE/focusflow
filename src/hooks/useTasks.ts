@@ -3,6 +3,7 @@ import { liveQuery } from 'dexie';
 import { db } from '@/core/db';
 import { sortTasksByPriority } from '@/core/priority';
 import { useStudioStore } from '@/core/store';
+import { pushMutationToSupabase } from '@/core/supabase';
 import type { TaskItem, SubtaskItem } from '@/core/types';
 
 const SEEDED_KEY = 'focusflow_v2_seeded';
@@ -35,14 +36,16 @@ async function queueMutationIfOffline(
     actionType: 'CREATE_TASK' | 'UPDATE_TASK' | 'DELETE_TASK' | 'AI_DECOMPOSE_TASK',
     payload: Record<string, unknown>
 ) {
-    const isOnline = useStudioStore.getState().isOnline;
-    if (!isOnline) {
-        await db.outbox.add({
-            actionType,
-            payload,
-            createdAt: Date.now(),
-        });
+    const { isOnline, user } = useStudioStore.getState();
+    if (isOnline && user) {
+        const ok = await pushMutationToSupabase(user.id, actionType, payload);
+        if (ok) return;
     }
+    await db.outbox.add({
+        actionType,
+        payload,
+        createdAt: Date.now(),
+    });
 }
 
 export function useTasks() {
