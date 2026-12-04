@@ -1,32 +1,36 @@
-# React + TypeScript + Vite
+# FocusFlow v2.0
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Offline-first, zero-latency productivity studio built with **React**, **TypeScript**, **Vite**, **Tailwind CSS v4**, **Dexie (IndexedDB)**, **Zustand**, **Web Workers**, and the **Web Audio API**.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Off-Thread Pomodoro Timer:** Millisecond-precise countdown running in a dedicated Web Worker (`src/core/timer.worker.ts`) with customizable durations for Focus, Short Break, and Long Break.
+- **Tasks & Flow AI Breakdown:** Local-first task queue persisted in IndexedDB (`FocusFlowDB_v2`) with tags, target pinning, interactive subtasks, and one-click Flow AI micro-step decomposition.
+- **Web Audio Soundscapes:** Zero-asset synthesized ambient audio (**White Noise**, **Brown Noise**, **Soft Rain**) with independent play/pause and volume controls that persist across tabs.
+- **Analytics & Local DB Inspector:** Real-time Focus Hours, Completed Sessions, Active Streak, Weekly Focus Time bar chart, and live IndexedDB table counts (`tasks`, `focusSessions`, `outbox`).
+- **Offline-First Outbox & Network Simulator:** Toggle between `ONLINE` and `OFFLINE MODE` in the header to queue mutations in IndexedDB and flush them when back online.
+- **Zen Shield & Distraction Shield:** Fullscreen focus mode with configurable distracting app/site alerts on tab or window switch.
+- **Google Sign-In:** Client-side Google Identity Services (`VITE_GOOGLE_CLIENT_ID`) with a local demo Google account fallback when no Client ID is configured.
 
-## React Compiler
+## Getting Started
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+### Scripts
+
+- `npm run dev` — Start Vite development server
+- `npm run build` — Type-check (`tsc -b`) and build production bundle (`vite build`)
+- `npm run lint` — Run `oxlint .`
+- `npm run preview` — Preview production build locally
+
+## Google OAuth Setup (Optional)
+
+1. Create an **OAuth 2.0 Web Client ID** in Google Cloud Console and add your app origin(s) (e.g., `http://localhost:5173`, `http://localhost:4173`, or your deployed `https://` URL) to **Authorized JavaScript origins**.
+2. Copy `.env.example` to `.env` and set:
+   ```env
+   VITE_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+   ```
+3. Rebuild (`npm run build`) so Vite embeds the environment variable.
