@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ShieldCheck, AlertCircle, ArrowRight } from 'lucide-react';
-import { FocusFlowLogo } from '@/components/FocusFlowLogo';
+import { ShieldCheck, AlertCircle } from 'lucide-react';
 import { decodeGoogleJwt, getGoogleClientId } from '@/core/auth';
 import { useStudioStore } from '@/core/store';
+import { FocusFlowLogo } from '@/components/FocusFlowLogo';
 
 interface GoogleAccountsId {
     initialize: (config: {
@@ -15,21 +15,26 @@ interface GoogleAccountsId {
     ) => void;
 }
 
-interface LoginPageProps {
-    onContinueAsGuest: () => void;
-}
-
-export const LoginPage: React.FC<LoginPageProps> = ({ onContinueAsGuest }) => {
+export const LoginPage: React.FC = () => {
     const signInUser = useStudioStore((s) => s.signInUser);
     const showToast = useStudioStore((s) => s.showToast);
 
     const googleBtnRef = useRef<HTMLDivElement | null>(null);
+    const nameInputRef = useRef<HTMLInputElement | null>(null);
     const [gisError, setGisError] = useState<string | null>(null);
     const [nameInput, setNameInput] = useState('');
+    const [nameError, setNameError] = useState<string | null>(null);
+
+    const trimmedName = nameInput.trim();
+    const nameRef = useRef(trimmedName);
+    useEffect(() => {
+        nameRef.current = trimmedName;
+    }, [trimmedName]);
+
     const clientId = getGoogleClientId();
 
     useEffect(() => {
-        if (!clientId) return;
+        if (!clientId || !trimmedName) return;
 
         let cancelled = false;
 
@@ -51,7 +56,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onContinueAsGuest }) => {
                         showToast('Sign-In Failed', 'Could not verify Google token payload.');
                         return;
                     }
-                    signInUser(parsed);
+                    signInUser({
+                        ...parsed,
+                        name: nameRef.current || parsed.name,
+                    });
                 },
             });
 
@@ -87,31 +95,26 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onContinueAsGuest }) => {
         return () => {
             cancelled = true;
         };
-    }, [clientId, signInUser, showToast]);
+    }, [clientId, trimmedName, signInUser, showToast]);
+
+    const handleRequireName = () => {
+        if (!trimmedName) {
+            setNameError('Please enter your name before signing in.');
+            nameInputRef.current?.focus();
+            return false;
+        }
+        setNameError(null);
+        return true;
+    };
 
     const handleDemoGoogleSignIn = () => {
-        const trimmed = nameInput.trim();
+        if (!handleRequireName()) return;
         signInUser({
             id: 'demo-google-user',
-            name: trimmed || 'FocusFlow User',
+            name: trimmedName,
             email: 'focusflow.studio@gmail.com',
             provider: 'demo',
         });
-    };
-
-    const handleNameContinue = (e: React.FormEvent) => {
-        e.preventDefault();
-        const trimmed = nameInput.trim();
-        if (trimmed) {
-            signInUser({
-                id: 'local-user',
-                name: trimmed,
-                email: 'Local Studio Profile',
-                provider: 'demo',
-            });
-        } else {
-            onContinueAsGuest();
-        }
     };
 
     return (
@@ -136,11 +139,49 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onContinueAsGuest }) => {
                     </div>
                 </div>
 
-                {/* Auth Options */}
-                <div className="space-y-3">
+                {/* Compulsory Name + Google Login */}
+                <div className="space-y-4">
+                    <div className="space-y-1.5">
+                        <label htmlFor="login-name" className="block text-xs font-medium text-slate-300">
+                            Your Name <span className="text-rose-400">*</span>
+                        </label>
+                        <input
+                            ref={nameInputRef}
+                            id="login-name"
+                            type="text"
+                            required
+                            placeholder="Enter your full name"
+                            value={nameInput}
+                            onChange={(e) => {
+                                setNameInput(e.target.value);
+                                if (nameError && e.target.value.trim()) {
+                                    setNameError(null);
+                                }
+                            }}
+                            className={`w-full bg-slate-900/90 border rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 transition ${
+                                nameError
+                                    ? 'border-rose-500/70 focus:border-rose-500 focus:ring-rose-500'
+                                    : 'border-slate-700/80 focus:border-brand-500 focus:ring-brand-500'
+                            }`}
+                        />
+                        {nameError && (
+                            <p className="text-[11px] text-rose-400">{nameError}</p>
+                        )}
+                    </div>
+
                     {clientId ? (
                         <div className="space-y-3">
-                            <div ref={googleBtnRef} className="flex justify-center min-h-[44px]" />
+                            {trimmedName ? (
+                                <div ref={googleBtnRef} className="flex justify-center min-h-[44px]" />
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={handleRequireName}
+                                    className="w-full py-3 px-4 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-400 font-semibold text-sm flex items-center justify-center gap-3 cursor-pointer hover:border-slate-600 transition"
+                                >
+                                    <span>Enter your name to continue with Google</span>
+                                </button>
+                            )}
                             {gisError && (
                                 <p className="text-xs text-amber-400 flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 p-3 rounded-xl">
                                     <AlertCircle className="w-4 h-4 shrink-0" />
@@ -175,30 +216,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onContinueAsGuest }) => {
                             <span>Continue with Google</span>
                         </button>
                     )}
-
-                    <div className="relative flex py-1 items-center">
-                        <div className="flex-grow border-t border-slate-800" />
-                        <span className="shrink mx-3 text-[11px] text-slate-500 uppercase">or</span>
-                        <div className="flex-grow border-t border-slate-800" />
-                    </div>
-
-                    <form onSubmit={handleNameContinue} className="space-y-2.5">
-                        <input
-                            type="text"
-                            placeholder="Your name (optional)"
-                            aria-label="Your name"
-                            value={nameInput}
-                            onChange={(e) => setNameInput(e.target.value)}
-                            className="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition"
-                        />
-                        <button
-                            type="submit"
-                            className="w-full py-3 px-4 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 font-medium text-xs flex items-center justify-center gap-2 transition cursor-pointer"
-                        >
-                            <span>{nameInput.trim() ? `Continue as ${nameInput.trim()}` : 'Continue Offline as Guest'}</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-                    </form>
                 </div>
 
                 <div className="flex items-center justify-center gap-2 text-[11px] text-slate-500 pt-1">

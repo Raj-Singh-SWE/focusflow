@@ -86,7 +86,6 @@ export function App() {
 
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
-  const [guestMode, setGuestMode] = useState(false);
   const [newBlockedApp, setNewBlockedApp] = useState('');
 
   const { tasks } = useTasks();
@@ -112,10 +111,10 @@ export function App() {
     totalDuration,
   } = useFocusTimer(effectiveTarget?.id);
 
-  if (!user && !guestMode) {
+  if (!user) {
     return (
       <>
-        <LoginPage onContinueAsGuest={() => setGuestMode(true)} />
+        <LoginPage />
         <Toast />
       </>
     );
