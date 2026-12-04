@@ -1,0 +1,13 @@
+{
+  "name": "focusflow",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "FocusFlow v2 - Offline-first, zero-latency focus timer & productivity application",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "preview": "vite preview"
+  }
+}

@@ -1,46 +1,32 @@
-# FocusFlow Mobile 🚀
+# React + TypeScript + Vite
 
-FocusFlow is an offline productivity, task management, and timetable generator application built entirely in Python using the **Flet** framework.  This project has evolved into a fully functional, cross-platform mobile application utilizing background asynchronous processing.
+This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
-## 📱 Features
+Currently, two official plugins are available:
 
-* **Task Management:** Create, delete, and track tasks with persistent offline storage (`.json`).
-* **Smart Logging:** Tasks are automatically stamped with the day and date of creation.
-* **One-Tap Cleanup:** Instantly wipe out completed tasks to keep your workspace clean.
-* **Custom Pomodoro Timer:** Set personalized focus sessions using a native numeric keypad input.
-* **Android-Native Asynchronous Execution:** The timer utilizes `asyncio` and Flet's `run_task()` to communicate directly with the Android OS. This prevents UI thread blocking and ensures the timer survives aggressive mobile battery-saving states.
-* **Pause & Resume Memory:** Pause the timer at any exact second and resume seamlessly without resetting the loop.
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
-## 🛠️ Tech Stack
+## React Compiler
 
-* **Language:** Python 3.11
-* **UI Framework:** Flet (Flutter-based Python GUI)
-* **Concurrency:** `asyncio` for non-blocking mobile execution
-* **CI/CD:** GitHub Actions (Automated cloud compilation of the Android APK)
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-## ⚙️ Architecture Challenges Solved
+## Expanding the Oxlint configuration
 
-Building Python for native Android presented unique thread-blocking challenges. Standard `time.sleep()` operations freeze the mobile UI, and standard `threading` fails to sync with Android's visual refresh rates. FocusFlow solves this by implementing an absolute-time tracking system synchronized via an asynchronous event loop, allowing the app to perfectly render background updates on mobile devices.
+If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
 
-## 📥 Installation
+```json
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "options": {
+    "typeAware": true
+  },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+  }
+}
+```
 
-Because FocusFlow is compiled natively via cloud actions, you can install it directly on your Android device!
-
-1. Navigate to the **Actions** tab of this repository.
-2. Click on the latest successful **Build Android APK** workflow run.
-3. Scroll down to **Artifacts** and download the `FocusFlow-Mobile-App.zip` file.
-4. Extract the `.apk` file, transfer it to your Android device, and install.
-
-## 🚀 Local Development
-
-To run this app locally on your machine:
-
-```bash
-# Clone the repository
-git clone [https://github.com/Vivoboy11/focusflow.git](https://github.com/YOUR_USERNAME/focusflow.git)
-
-# Install dependencies
-pip install flet
-
-# Run the app
-flet run main.py
+See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
