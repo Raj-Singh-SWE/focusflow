@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Zap,
   Maximize2,
   Minimize2,
   CloudUpload,
@@ -10,6 +9,9 @@ import {
   PieChart,
   LogOut,
   ShieldAlert,
+  Palette,
+  Plus,
+  X,
 } from 'lucide-react';
 import {
   RadialTimer,
@@ -18,11 +20,14 @@ import {
   AnalyticsPanel,
   Toast,
   AuthModal,
+  LoginPage,
+  FocusFlowLogo,
 } from '@/components';
 import { useFocusTimer } from '@/hooks/useFocusTimer';
 import { useTasks } from '@/hooks/useTasks';
 import { useOutboxCount } from '@/hooks/useOutbox';
 import { useStudioStore, type StudioTab } from '@/core/store';
+import { STUDIO_THEMES } from '@/core/themes';
 
 const NAV_ITEMS: Array<{
   id: StudioTab;
@@ -52,6 +57,7 @@ export function App() {
   const user = useStudioStore((s) => s.user);
   const blockedApps = useStudioStore((s) => s.blockedApps);
   const zenInterruptions = useStudioStore((s) => s.zenInterruptions);
+  const theme = useStudioStore((s) => s.theme);
 
   const setActiveTab = useStudioStore((s) => s.setActiveTab);
   const toggleZenMode = useStudioStore((s) => s.toggleZenMode);
@@ -59,8 +65,10 @@ export function App() {
   const setActiveTaskId = useStudioStore((s) => s.setActiveTaskId);
   const setAuthModalOpen = useStudioStore((s) => s.setAuthModalOpen);
   const signOut = useStudioStore((s) => s.signOut);
-  const toggleBlockedApp = useStudioStore((s) => s.toggleBlockedApp);
+  const addBlockedApp = useStudioStore((s) => s.addBlockedApp);
+  const removeBlockedApp = useStudioStore((s) => s.removeBlockedApp);
   const incrementZenInterruption = useStudioStore((s) => s.incrementZenInterruption);
+  const setTheme = useStudioStore((s) => s.setTheme);
   const showToast = useStudioStore((s) => s.showToast);
 
   useEffect(() => {
@@ -77,6 +85,9 @@ export function App() {
   }, [zenMode, blockedApps, incrementZenInterruption, showToast]);
 
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
+  const [guestMode, setGuestMode] = useState(false);
+  const [newBlockedApp, setNewBlockedApp] = useState('');
 
   const { tasks } = useTasks();
   const outboxCount = useOutboxCount();
@@ -101,6 +112,15 @@ export function App() {
     totalDuration,
   } = useFocusTimer(effectiveTarget?.id);
 
+  if (!user && !guestMode) {
+    return (
+      <>
+        <LoginPage onContinueAsGuest={() => setGuestMode(true)} />
+        <Toast />
+      </>
+    );
+  }
+
   return (
     <div id="app" className="flex-1 flex flex-col h-screen overflow-hidden">
       {/* Top Header Navigation */}
@@ -108,9 +128,7 @@ export function App() {
         {/* Left: Logo & Zen Shield Toggle */}
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-400 flex items-center justify-center shadow-lg shadow-brand-500/20">
-              <Zap className="w-5 h-5 text-white fill-current" />
-            </div>
+            <FocusFlowLogo size="md" />
             <div>
               <h1 className="font-bold text-lg leading-none tracking-tight">
                 FocusFlow{' '}
@@ -132,8 +150,53 @@ export function App() {
           </button>
         </div>
 
-        {/* Right: Outbox Badge, Network Simulator & Google Auth */}
+        {/* Right: Theme Switcher, Outbox Badge, Network Simulator & Google Auth */}
         <div className="flex items-center gap-3">
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setThemeMenuOpen((prev) => !prev)}
+              aria-label="Change theme"
+              title="Change theme"
+              className="p-2 rounded-full bg-slate-800/90 border border-slate-700 hover:border-brand-500/50 text-slate-300 hover:text-white transition cursor-pointer"
+            >
+              <Palette className="w-3.5 h-3.5 text-brand-400" />
+            </button>
+
+            {themeMenuOpen && (
+              <div className="absolute right-0 mt-2 w-48 glass-card rounded-2xl border border-slate-700/80 p-2 shadow-2xl space-y-1 z-50">
+                <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Studio Theme
+                </p>
+                {STUDIO_THEMES.map((t) => {
+                  const active = theme === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        setTheme(t.id);
+                        setThemeMenuOpen(false);
+                        showToast('Theme Updated', `Switched to ${t.label}.`);
+                      }}
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs transition cursor-pointer ${
+                        active
+                          ? 'bg-brand-500/15 text-brand-400 font-semibold'
+                          : 'text-slate-300 hover:bg-slate-800/70'
+                      }`}
+                    >
+                      <span
+                        className="w-3 h-3 rounded-full shrink-0 border border-white/20"
+                        style={{ backgroundColor: t.swatch }}
+                      />
+                      <span>{t.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
           {outboxCount > 0 && (
             <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-mono">
               <CloudUpload className="w-3.5 h-3.5 animate-bounce" />
@@ -312,28 +375,59 @@ export function App() {
                     Zen Distraction Shield
                   </span>
                   <span className="text-[11px] font-mono text-slate-400">
-                    {zenMode ? `Active (${zenInterruptions} alerts)` : `${blockedApps.length} selected`}
+                    {zenMode ? `Active (${zenInterruptions} alerts)` : `${blockedApps.length} added`}
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {['YouTube', 'Instagram', 'X / Twitter', 'Discord', 'Reddit', 'WhatsApp'].map((appName) => {
-                    const selected = blockedApps.includes(appName);
-                    return (
-                      <button
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!newBlockedApp.trim()) return;
+                    addBlockedApp(newBlockedApp);
+                    setNewBlockedApp('');
+                  }}
+                  className="flex gap-2"
+                >
+                  <input
+                    type="text"
+                    placeholder="Add app or site you use (e.g. YouTube, Slack)..."
+                    aria-label="Add app to Zen Distraction Shield"
+                    value={newBlockedApp}
+                    onChange={(e) => setNewBlockedApp(e.target.value)}
+                    className="flex-1 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-brand-500"
+                  />
+                  <button
+                    type="submit"
+                    className="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold flex items-center gap-1 transition cursor-pointer shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add
+                  </button>
+                </form>
+
+                {blockedApps.length === 0 ? (
+                  <p className="text-[11px] text-slate-500">
+                    No apps added yet. Add the apps you want to avoid during Zen Mode.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {blockedApps.map((appName) => (
+                      <span
                         key={appName}
-                        type="button"
-                        onClick={() => toggleBlockedApp(appName)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer ${
-                          selected
-                            ? 'bg-brand-600/20 border-brand-500/40 text-brand-300'
-                            : 'bg-slate-900/80 border-slate-800 text-slate-500 hover:text-slate-300'
-                        }`}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border bg-brand-600/20 border-brand-500/40 text-brand-300"
                       >
-                        {appName}
-                      </button>
-                    );
-                  })}
-                </div>
+                        <span>{appName}</span>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${appName}`}
+                          onClick={() => removeBlockedApp(appName)}
+                          className="text-brand-300/70 hover:text-white transition cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             </>
           )}

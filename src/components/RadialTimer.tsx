@@ -237,8 +237,8 @@ export const RadialTimer: React.FC<RadialTimerProps> = ({
 
                         <defs>
                             <linearGradient id="timerGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stopColor="#818cf8" />
-                                <stop offset="100%" stopColor="#4f46e5" />
+                                <stop offset="0%" stopColor="var(--color-brand-400)" />
+                                <stop offset="100%" stopColor="var(--color-brand-600)" />
                             </linearGradient>
                         </defs>
                     </svg>

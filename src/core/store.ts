@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { soundEngine } from '@/core/audio';
 import { db } from '@/core/db';
 import { AUTH_STORAGE_KEY, loadSavedUser, type AuthUser } from '@/core/auth';
+import { applyTheme, loadSavedTheme, type ThemeId } from '@/core/themes';
 
 export type StudioTab = 'timer' | 'tasks' | 'sounds' | 'analytics';
 export type NoiseTrackId = 'white' | 'brown' | 'rain';
@@ -18,17 +19,21 @@ interface ToastState {
 }
 
 const BLOCKED_APPS_STORAGE_KEY = 'focusflow_blocked_apps';
-const DEFAULT_BLOCKED_APPS = ['YouTube', 'Instagram', 'X / Twitter', 'Discord'];
 
 function loadBlockedApps(): string[] {
     try {
         const raw = localStorage.getItem(BLOCKED_APPS_STORAGE_KEY);
-        if (!raw) return DEFAULT_BLOCKED_APPS;
+        if (!raw) return [];
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : DEFAULT_BLOCKED_APPS;
+        return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
     } catch {
-        return DEFAULT_BLOCKED_APPS;
+        return [];
     }
+}
+
+const initialTheme = loadSavedTheme();
+if (typeof document !== 'undefined') {
+    applyTheme(initialTheme);
 }
 
 interface StudioStore {
@@ -42,6 +47,7 @@ interface StudioStore {
     authModalOpen: boolean;
     blockedApps: string[];
     zenInterruptions: number;
+    theme: ThemeId;
 
     setActiveTab: (tab: StudioTab) => void;
     toggleZenMode: () => void;
@@ -54,8 +60,10 @@ interface StudioStore {
     setAuthModalOpen: (open: boolean) => void;
     signInUser: (user: AuthUser) => void;
     signOut: () => void;
-    toggleBlockedApp: (appName: string) => void;
+    addBlockedApp: (appName: string) => void;
+    removeBlockedApp: (appName: string) => void;
     incrementZenInterruption: () => void;
+    setTheme: (theme: ThemeId) => void;
 }
 
 let toastTimerId: number | null = null;
@@ -75,6 +83,7 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
     authModalOpen: false,
     blockedApps: loadBlockedApps(),
     zenInterruptions: 0,
+    theme: initialTheme,
 
     setActiveTab: (tab) => set({ activeTab: tab }),
 
@@ -179,16 +188,29 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
         get().showToast('Signed Out', 'Your local data remains safely stored in IndexedDB.');
     },
 
-    toggleBlockedApp: (appName) =>
+    addBlockedApp: (appName) =>
         set((state) => {
-            const exists = state.blockedApps.includes(appName);
-            const next = exists
-                ? state.blockedApps.filter((a) => a !== appName)
-                : [...state.blockedApps, appName];
+            const trimmed = appName.trim();
+            if (!trimmed) return state;
+            const exists = state.blockedApps.some((a) => a.toLowerCase() === trimmed.toLowerCase());
+            if (exists) return state;
+            const next = [...state.blockedApps, trimmed];
+            localStorage.setItem(BLOCKED_APPS_STORAGE_KEY, JSON.stringify(next));
+            return { blockedApps: next };
+        }),
+
+    removeBlockedApp: (appName) =>
+        set((state) => {
+            const next = state.blockedApps.filter((a) => a !== appName);
             localStorage.setItem(BLOCKED_APPS_STORAGE_KEY, JSON.stringify(next));
             return { blockedApps: next };
         }),
 
     incrementZenInterruption: () =>
         set((state) => ({ zenInterruptions: state.zenInterruptions + 1 })),
+
+    setTheme: (theme) => {
+        applyTheme(theme);
+        set({ theme });
+    },
 }));
